@@ -1,0 +1,214 @@
+<!-- Declaring the document as HTML5 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Setting character encoding  -->
+  <meta charset="UTF-8">
+
+  <!-- Browser tab title -->
+  <title>VG Women's Fashion</title>
+
+  <!-- i'm importing Google Font: Playfair Display for beautiful brand title -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+
+  <!-- Importing Bootstrap CSS for responsive layout and design -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+
+  <!-- Importing Bootstrap Icons for top navigation icons i.e user, bag -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+
+  <!-- designing internal CSS styles -->
+  <style>
+    /* Overall page styling */
+    body {
+      background-color: #f8f2fc;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    /* Custom brand title using a premium font */
+    h3.brand-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2rem;
+      color: #6a0dad;
+      letter-spacing: 1px;
+    }
+
+    /* creating a sidebar for category links */
+    .category-bar {
+      background-color: #e4d6f5;
+      padding: 15px;
+      min-height: 100vh;
+    }
+
+    /* Individual category links */
+    .category-link {
+      display: block;
+      margin-bottom: 10px;
+      color: #6a0dad;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    /* Highlight active or hovered category */
+    .category-link:hover,
+    .active-category {
+      text-decoration: underline;
+      font-weight: 700;
+      color: #5800a8;
+    }
+
+    /* Image container inside cards */
+    .card-img-box {
+      height: 220px;
+      background-color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* in order to ensure images fit cleanly inside card */
+    .card-img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    /* creating top navigation icons i.e. profile and cart */
+    .top-icons {
+      font-size: 1.4rem;
+      color: #6a0dad;
+      margin-left: 20px;
+    }
+
+    /* Custom purple button styling */
+    .btn-purple {
+      background-color: #6a0dad;
+      color: white;
+    }
+
+    .btn-purple:hover {
+      background-color: #5800a8;
+    }
+
+    /* Highlighting text in search results */
+    mark {
+      background-color: #fff7cc;
+      padding: 0 2px;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- this is the Main layout container -->
+<div class="container-fluid">
+
+  <!-- Header section with brand, search, and icons -->
+  <div class="d-flex justify-content-between align-items-center py-3">
+
+    <!-- Brand title with custom font -->
+    <h3 class="text-uppercase fw-bold brand-title">VG Women's Fashion</h3>
+
+    <!-- Search bar, review button, and top icons -->
+    <div class="d-flex align-items-center">
+
+      <!-- Search bar that sends query to homepage -->
+      <form method="GET" action="/" class="d-flex">
+        <input type="text" id="searchInput" name="search" class="form-control"
+               placeholder="Search..." value="{{ request.args.get('search', '') }}">
+      </form>
+
+      <!-- Navigate to full reviews page -->
+      <a href="/reviews" class="btn btn-outline-secondary ms-3">Show All Reviews</a>
+
+      <!-- Profile and cart icons -->
+      <i class="bi bi-person top-icons"></i>
+      <i class="bi bi-bag top-icons"></i>
+    </div>
+  </div>
+
+  <!-- Two-column layout: sidebar + item grid -->
+  <div class="row">
+
+    <!-- Left column: categories -->
+    <div class="col-md-2 category-bar">
+      <h5 class="mb-3">Categories</h5>
+
+      <!-- this display all categories dynamically -->
+      {% for cat in categories %}
+        <a href="/category/{{ cat|lower|replace(' ', '%20') }}"
+           class="category-link {% if active_category and cat.lower() == active_category.lower() %}active-category{% endif %}">
+           {{ cat }}
+        </a>
+      {% endfor %}
+    </div>
+
+    <!-- Right column: clothing cards -->
+    <div class="col-md-10">
+
+      <!-- Show message for search results -->
+      {% if match_msg %}
+        <p class="text-muted ms-3">{{ match_msg }}</p>
+      {% endif %}
+
+      <!-- Product grid -->
+      <div class="row" id="itemGrid">
+
+        <!-- Loop through each clothing item -->
+        {% for item in items %}
+        {% set prefix = item['clothes title'].lower().replace(' ', '_') %}
+        <div class="col-md-3 mb-4 item-card">
+          <div class="card shadow-sm">
+
+            <!-- Product image -->
+            <div class="card-img-box">
+              <img src="/static/images/{{ prefix }}_1.jpg"
+                   onerror="this.onerror=null;this.src='/static/images/default.jpg';"
+                   class="img-fluid item-img"
+                   alt="{{ item['clothes title'] }}">
+            </div>
+
+            <!-- Product details -->
+            <div class="card-body">
+              <h6 class="card-title" style="color: #6a0dad">{{ item['clothes title'] }}</h6>
+              <p class="text-muted">{{ item['category'] }}</p>
+              <a href="/item/{{ item['clothing id'] }}" class="btn btn-sm btn-outline-primary w-100">View Details</a>
+            </div>
+
+          </div>
+        </div>
+        {% endfor %}
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Here i'm using JavaScript for live search and highlight -->
+<script>
+const searchInput = document.getElementById('searchInput');
+
+searchInput.addEventListener('keyup', function () {
+  const filter = searchInput.value.toLowerCase();
+
+  document.querySelectorAll('.item-card').forEach(card => {
+    const titleEl = card.querySelector('.card-title');
+    const text = titleEl.innerText;
+    const match = text.toLowerCase().includes(filter);
+
+    card.style.display = match ? 'block' : 'none';
+
+    // this is to highlight matching keyword
+    if (match && filter.length > 0) {
+      const regex = new RegExp(`(${filter})`, 'gi');
+      titleEl.innerHTML = text.replace(regex, '<mark>$1</mark>');
+    } else {
+      titleEl.innerHTML = text;
+    }
+  });
+});
+</script>
+
+</body>
+</html>
